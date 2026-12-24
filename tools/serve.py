@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """中国旅行地图 · 本地服务（静态 + 大模型代理）
 用法: python tools/serve.py [port]   默认 8787, 绑定 127.0.0.1
-相比 python -m http.server 多了 POST /api/llm —— 同源于网页转发到通威 AI 网关,
-规避浏览器 CORS 拦截, 密钥只留在本机服务端。
+相比 python -m http.server 多了 POST /api/llm —— 同源于网页转发到本机配置的大模型网关,
+规避浏览器 CORS 拦截, 密钥与网关地址只留在本机服务端/未入库配置。
 """
 import json
 import os
@@ -13,8 +13,24 @@ import urllib.error
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-UPSTREAM = "https://aigateway.tongwei.com/v1/chat/completions"
 CTX = ssl.create_default_context()
+
+
+def _load_cfg():
+    """上游地址与默认模型只从环境变量或本地未入库文件读取，绝不硬编码在代码里。"""
+    cfg = {}
+    cf = os.path.join(os.path.dirname(os.path.abspath(__file__)), "llm_cfg.local")
+    try:
+        with open(cf, "r", encoding="utf-8") as f:
+            cfg = json.load(f)
+    except (OSError, ValueError):
+        cfg = {}
+    up = (os.environ.get("HZ_LLM_UPSTREAM") or cfg.get("upstream") or "").strip()
+    md = (os.environ.get("HZ_LLM_MODEL") or cfg.get("model") or "").strip()
+    return up, md
+
+
+UPSTREAM, DEFAULT_MODEL = _load_cfg()
 
 
 def _load_key():
@@ -64,11 +80,27 @@ class Handler(SimpleHTTPRequestHandler):
             self.wfile.write(('{"error":{"message":"未配置大模型密钥：设置环境变量 HZ_LLM_KEY，'
                               '或在 tools/ 下创建 llm_key.local 写入密钥后重启 serve.py"}}').encode("utf-8"))
             return
+        if not UPSTREAM:
+            self.send_response(503)
+            self._cors()
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(('{"error":{"message":"未配置上游网关：设置环境变量 HZ_LLM_UPSTREAM，'
+                              '或在 tools/ 下创建 llm_cfg.local 写入 {\\"upstream\\": \\"...\\", \\"model\\": \\"...\\"} 后重启 serve.py"}}').encode("utf-8"))
+            return
         try:
             payload = json.loads(body.decode("utf-8"))
         except Exception:
             payload = {}
-        payload.setdefault("model", "tw-Qwen3")
+        if not payload.get("model"):
+            payload["model"] = DEFAULT_MODEL
+        if not payload.get("model"):
+            self.send_response(503)
+            self._cors()
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(('{"error":{"message":"未指定模型且服务端无默认模型：设置 HZ_LLM_MODEL 或 llm_cfg.local 的 model 字段"}}').encode("utf-8"))
+            return
         req = urllib.request.Request(
             UPSTREAM,
             data=json.dumps(payload).encode("utf-8"),

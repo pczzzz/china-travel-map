@@ -924,7 +924,7 @@ var HZ = (function () {
       "provinces.html": "shengfen", "province.html": "shengfen",
       "themes.html": "zhuti", "theme.html": "zhuti", "atlas.html": "fav", "favorites.html": "fav",
       "hiking.html": "zhuti",
-      "plan.html": "plan", "recommend.html": "rec", "guide.html": "guide" }[page] || "";
+      "plan.html": "plan", "recommend.html": "rec", "guide.html": "guide", "prep.html": "prep" }[page] || "";
     function drop(k, label, items, cls) {
       return '<div class="navdrop' + (cls === "nd-prov" ? " nd-provdrop" : "") + (key === k ? " act" : "") + '">' +
         '<button class="nd-btn" type="button">' + label + "</button>" +
@@ -986,6 +986,7 @@ var HZ = (function () {
       ]) +
       '<a href="favorites.html">收藏 · 图鉴<span class="navfav" id="navFav"></span></a>' +
       '<a href="plan.html"' + (key === "plan" ? ' class="act"' : "") + '>行程规划<span class="navfav" style="font-weight:400;opacity:.65" title="一个入口：自己定目的地，或只给出发日期开旅行盲盒">＋推荐</span></a>' +
+      '<a href="prep.html"' + (key === "prep" ? ' class="act"' : '') + '>准备·足迹</a>' +
       '<a href="guide.html">实用攻略</a>';
   }
 

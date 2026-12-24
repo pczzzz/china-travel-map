@@ -124,7 +124,7 @@
     <label>网关地址</label>
     <input id="aiEndpoint" placeholder="/api/llm 或 https://你的名字.workers.dev/llm" autocomplete="off" />
     <label>模型</label>
-    <input id="aiModel" placeholder="tw-Qwen3 / qwen-turbo / deepseek-chat / gpt-4o-mini" autocomplete="off" />
+    <input id="aiModel" placeholder="留空用服务端默认 / qwen-turbo / deepseek-chat / gpt-4o-mini" autocomplete="off" />
     <label>API Key（直连官方接口时才需要；走 Worker 可留空）</label>
     <input id="aiKey" type="password" placeholder="sk-..." autocomplete="off" />
     <div class="aicfg-acts">
@@ -240,7 +240,7 @@ function cors() {
     function openCfg() {
       var cfg = (window.HZLLM && window.HZLLM.cfg) || {};
       $("aiEndpoint").value = cfg.endpoint || "/api/llm";
-      $("aiModel").value = cfg.model || "tw-Qwen3";
+      $("aiModel").value = cfg.model || "";
       $("aiKey").value = cfg.key || "";
       $("aiCfgStat").textContent = "";
       box.classList.add("open");

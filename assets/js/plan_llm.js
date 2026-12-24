@@ -11,7 +11,7 @@ window.HZLLM = (function () {
     endpoint: (function () { try { return localStorage.getItem("hz_llm_endpoint") || "/api/llm"; } catch (e) { return "/api/llm"; } })(),
     key: (function () { try { return localStorage.getItem("hz_llm_key") || ""; } catch (e) { return ""; } })(),
     model: (function () {
-      try { return localStorage.getItem("hz_llm_model") || "tw-Qwen3"; } catch (e) { return "tw-Qwen3"; }
+      try { return localStorage.getItem("hz_llm_model") || ""; } catch (e) { return ""; }
     })()
   };
 
@@ -27,6 +27,7 @@ window.HZLLM = (function () {
   function chat(messages, opt) {
     opt = opt || {};
     var body = { model: opt.model || CFG.model, messages: messages, temperature: opt.temp == null ? 0.45 : opt.temp, max_tokens: opt.max || 8000 };
+    if (!body.model) delete body.model; /* 空模型交由服务端本地配置补默认 */
     var hdrs = {};
     if (CFG.key) hdrs.Authorization = "Bearer " + CFG.key;
     return post(CFG.endpoint, body, hdrs).then(function (r) {

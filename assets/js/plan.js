@@ -12,8 +12,8 @@
   var PP = window.PROV_PTS || [];                    // 各省城市/景点轻量索引
   var PIDX = window.PROV_INDEX || [];                // 已上线省份索引
   var WEST = ["新疆", "西藏", "青海"];
-  var MODELS = [["tw-Qwen3", "tw-Qwen3（默认，快）"], ["glm-5.2", "glm-5.2"], ["qwen3.7-plus", "qwen3.7-plus"],
-  ["tw-deepseek-v4-flash", "tw-deepseek-v4-flash（慢，易超时）"], ["deepseek-v4-pro", "deepseek-v4-pro"], ["deepseek-v4.1-flash", "deepseek-v4.1-flash"]];
+  var MODELS = [["", "服务端默认模型（推荐）"], ["glm-5.2", "glm-5.2"], ["qwen3.7-plus", "qwen3.7-plus"],
+  ["deepseek-v4-pro", "deepseek-v4-pro"], ["deepseek-v4.1-flash", "deepseek-v4.1-flash"]];
 
   var SEQ_CACHE = {};          // scope|dir → 排序后的点列
   var OPEN = {};               // 天序号 → 是否展开（默认前 2 天展开）
@@ -582,7 +582,7 @@
       '<select id="fModel">' + MODELS.map(function (m) {
         return '<option value="' + m[0] + '"' + (m[0] === HZLLM.cfg.model ? " selected" : "") + ">" + esc(m[1]) + "</option>";
       }).join("") + '</select>' +
-      '<span class="aimodel">模型：' + esc(HZLLM.cfg.model) + " · 走本地代理 /api/llm（需先运行 python tools/serve.py）</span>" +
+      '<span class="aimodel">模型：' + esc(HZLLM.cfg.model || "服务端默认") + " · 走本地代理 /api/llm（需先运行 python tools/serve.py）</span>" +
       '<span class="aistat" id="aiStat"></span>' +
       '<button class="btn btn-line" id="btnReset">重置</button></div>';
 

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>准备度总览｜中国旅行地图 · 环中国</title>
+<meta name="description" content="环中国准备度总览：故事卡、拍摄清单勾选、衍生记录与素材挂钩的分省分城进度。内容与执行解耦，个人进度仅存本机。" />
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+<link rel="stylesheet" href="assets/leaflet/leaflet.css?v=20261031a" />
+<link rel="stylesheet" href="assets/css/main.css?v=20261031a" />
+<link rel="stylesheet" href="assets/css/v2.css?v=20261031a" />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#14212B" />
+<link rel="apple-touch-icon" href="assets/pwa/apple-touch-icon.png" />
+<script src="assets/js/pwa.js?v=20261031a" defer></script>
+</head>
+<body>
+
+<header class="topbar" id="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-mark">旅</span>
+    <span class="brand-txt">中国旅行地图<em>国道 · 省份 · 主题</em></span>
+  </a>
+  <nav class="nav" id="mainnav"></nav>
+  <a class="btn btn-ghost btn-sm" href="favorites.html?tab=visited" id="navVisited" title="查看我的已去清单">已去 0</a>
+</header>
+
+<main id="prepMain"></main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="cp">
+      <span><a href="index.html">← 返回地图路书</a></span>
+      <span>© 2026 环中国路书 · 仅供个人旅行规划参考</span>
+      <span>个人进度仅存本机浏览器 · 导出 JSON 自行备份</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/leaflet/leaflet.js?v=20261031a"></script>
+<script src="assets/geo/china_provinces.js?v=20261031a"></script>
+<script src="assets/geo/china_outline.js?v=20261031a"></script>
+<script src="assets/js/data.js?v=20261031a"></script>
+<script src="assets/js/prov_index.js?v=20261031a"></script>
+<script src="assets/js/core.js?v=20261031a"></script>
+<script src="assets/js/story_sichuan.js?v=20261224a"></script>
+<script src="assets/js/story_shaanxi.js?v=20261224a"></script>
+<script src="assets/js/story_chongqing.js?v=20261224a"></script>
+  <script src="assets/js/story_henan.js?v=20261224a"></script>
+  <script src="assets/js/story_shandong.js?v=20261224a"></script>
+  <script src="assets/js/story_shanxi.js?v=20261224a"></script>
+  <script src="assets/js/story_hebei.js?v=20261224a"></script>
+  <script src="assets/js/story_beijing.js?v=20261224a"></script>
+  <script src="assets/js/story_tianjin.js?v=20261224a"></script>
+  <script src="assets/js/story_jiangsu.js?v=20261224a"></script>
+  <script src="assets/js/story_zhejiang.js?v=20261224a"></script>
+  <script src="assets/js/story_anhui.js?v=20261224a"></script>
+  <script src="assets/js/story_shanghai.js?v=20261224a"></script>
+  <script src="assets/js/story_hubei.js?v=20261224a"></script>
+  <script src="assets/js/story_hunan.js?v=20261224a"></script>
+  <script src="assets/js/story_jiangxi.js?v=20261224a"></script>
+  <script src="assets/js/story_gansu.js?v=20261224a"></script>
+  <script src="assets/js/story_ningxia.js?v=20261224a"></script>
+  <script src="assets/js/story_qinghai.js?v=20261224a"></script>
+  <script src="assets/js/story_xinjiang.js?v=20261224a"></script>
+  <script src="assets/js/story_guangdong.js?v=20261224a"></script>
+  <script src="assets/js/story_guangxi.js?v=20261224a"></script>
+  <script src="assets/js/story_fujian.js?v=20261224a"></script>
+  <script src="assets/js/story_hainan.js?v=20261224a"></script>
+  <script src="assets/js/story_yunnan.js?v=20261224a"></script>
+  <script src="assets/js/story_guizhou.js?v=20261224a"></script>
+  <script src="assets/js/story_tibet.js?v=20261224a"></script>
+  <script src="assets/js/story_liaoning.js?v=20261224a"></script>
+  <script src="assets/js/story_jilin.js?v=20261224a"></script>
+  <script src="assets/js/story_heilongjiang.js?v=20261224a"></script>
+  <script src="assets/js/story_neimenggu.js?v=20261224a"></script>
+  <script src="assets/js/story_hongkong.js?v=20261224a"></script>
+  <script src="assets/js/story_macau.js?v=20261224a"></script>
+  <script src="assets/js/story_taiwan.js?v=20261224a"></script>
+<script src="assets/js/story.js?v=20261224a"></script>
+<script>
+(function(){
+  var n=document.getElementById("navVisited");
+  function up(){ n.textContent="已去 "+HZ.visitedTotal(); }
+  HZ.onVisited(up); up();
+})();
+</script>
+</body>
+</html>

@@ -57,7 +57,7 @@ python3 tools/serve.py 8787
 
 - 未配置时：站点其余功能**完全正常**，仅点击「AI 规划」会提示"未配置大模型密钥"（HTTP 503）。
 - `tools/llm_key.local` 已写入 `.gitignore`，**不要提交到代码仓库，也不要放进分发包**。
-- 网关地址：`https://aigateway.tongwei.com/v1/chat/completions`（内网/企业网环境才可访问）。
+- 网关地址与默认模型：设置环境变量 `HZ_LLM_UPSTREAM` / `HZ_LLM_MODEL`，或在 `tools/` 下新建 `llm_cfg.local`（JSON：`{"upstream": "...", "model": "..."}`）。该文件与密钥一样已入 `.gitignore`，**不要提交到代码仓库，也不要放进分发包**；企业内网网关地址只写在本机配置里。
 
 Windows 临时设置环境变量示例：
 
@@ -79,7 +79,7 @@ set HZ_LLM_KEY=你的密钥
 | 地图标注层 | `https://webd0{1-4}.is.autonavi.com/appmaptile` | 缺地名标注 |
 | 备用底图（腾讯） | `https://rt{0-3}.map.gtimg.com/tile` | 底图切换项不可用 |
 | 沿途天气预报 | `https://api.open-meteo.com/v1/forecast` | 天气栏提示加载失败，不影响行程 |
-| AI 行程规划 | `https://aigateway.tongwei.com/v1/chat/completions` | 按钮提示网关不可达 |
+| AI 行程规划 | 本机配置的网关（`llm_cfg.local` / 环境变量，不入库） | 按钮提示网关不可达 |
 | 「搜一下」外链 | `https://cn.bing.com/search?q=...` | 新标签页打不开 |
 
 > 若部署环境为内网，请确认上述域名已放行；地图瓦片建议保留公网访问，否则地图仅剩矢量路线。
