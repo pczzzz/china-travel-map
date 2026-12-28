@@ -53,7 +53,7 @@
       : '<button class="fs on" data-hz-f="' + it.id + '" title="取消收藏">★</button>';
     return '<article class="acard" style="--cc:' + cc + '" data-fid="' + it.id + '" data-href="' + x.href + '">' +
       '<div class="im' + (x.img ? "" : " none") + '"' +
-      (x.img ? ' style="background-image:url(\'' + x.img + '\')"' : "") + ">" +
+      (x.img ? ' style="background-image:url(\'' + HZ.thumb(x.img) + '\')"' : "") + ">" +
       (x.img ? "" : "◎") + '<span class="ct">' + esc(x.typeName) + "</span>" +
       mark + "</div>" +
       '<div class="bd">' +

@@ -197,6 +197,54 @@
   }).join("");
 
   /* ---------- 地图 ---------- */
+  /* ---------- 故事卡展示位（内容资产：随机两城卡片＋准备度总览卡） ---------- */
+  var scw = $("#storyCards");
+  if (scw && window.HZREADY) {
+    var pool = HZREADY.cities.slice(), pick2 = [];
+    while (pick2.length < 2 && pool.length) pick2.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    function cityImg(c) {
+      var p = HZ.D.pois.filter(function (x) { return x.prov === c.prov && x.nodeName === c.cityName && x.img; })[0];
+      if (p) return p.img;
+      var n = HZ.D.nodes.filter(function (x) { return x.prov === c.prov && x.name === c.cityName && x.img; })[0];
+      return n ? n.img : "";
+    }
+    var html2 = pick2.map(function (c, i) {
+      var img = cityImg(c);
+      var im = img ? " style=\"background-image:url('" + HZ.thumb(img) + "')\"" : "";
+      return '<a class="catcard big" style="--cc:var(--c-culture)" href="province.html?id=' + c.pid + '&city=' + c.city + '&stories=open">' +
+        '<span class="cb-im" id="storyIm' + i + '"' + im + '><span class="cb-num">' + c.n + ' 卡</span>' +
+        '<span class="cb-tt">' + esc(c.cityName) + '</span></span>' +
+        '<span class="cb-bd"><span class="cb-desc" id="storyHook' + i + '">…</span>' +
+        '<span class="cb-more">读该城故事卡 →</span></span></a>';
+    }).join("");
+    html2 += '<a class="catcard big" style="--cc:var(--cta)" href="prep.html">' +
+      '<span class="cb-im" style="background:var(--ink);display:grid;place-items:center">' +
+      '<span style="position:relative;z-index:2;color:#fff;text-align:center;line-height:1.5">' +
+      '<b style="font-size:30px;font-weight:800">' + HZREADY.total + '</b><span style="font-size:12px;color:#cfd8e3"> 张故事卡</span><br>' +
+      '<b style="font-size:30px;font-weight:800">' + HZREADY.cities.length + '</b><span style="font-size:12px;color:#cfd8e3"> 城已覆盖</span></span></span>' +
+      '<span class="cb-bd"><span class="cb-desc">准备度总览：按省折叠，点城市展开故事卡与国道挂载点详情。</span>' +
+      '<span class="cb-more">进入总览 →</span></span></a>';
+    scw.innerHTML = html2;
+    pick2.forEach(function (c, i) {
+      HZ.loadJS("assets/js/story_" + c.pid + ".js?v=20261224e").then(function () {
+        var cs = ((window.STORY_DATA || {})[c.pid] || {}).cards || [];
+        cs = cs.filter(function (x) { return x.city === c.city; });
+        var elh = document.getElementById("storyHook" + i);
+        if (elh && cs.length) elh.textContent = (cs[Math.floor(Math.random() * cs.length)] || {}).hook || "";
+      });
+      HZ.loadJS("assets/js/prov_" + c.pid + ".js?v=20261224e").then(function () {
+        var eli = document.getElementById("storyIm" + i);
+        if (eli && !eli.style.backgroundImage) {
+          var P = (window.PROV_DATA || {})[c.pid] || {};
+          var sp = (P.spots || []).filter(function (s) { return s.city === c.city && s.img; })[0];
+          if (sp) eli.style.backgroundImage = "url('" + HZ.thumb(sp.img) + "')";
+        }
+      });
+    });
+    var sn = $("#storyNote");
+    if (sn) sn.textContent = "共 " + HZREADY.total + " 张故事卡已备料、覆盖 " + HZREADY.cities.length + " 城；上方两城为随机抽取，刷新换一批。每卡含钩子、出处、现场点位与拍摄建议。";
+  }
+
   var map = HZ.initMap("map", { center: [36.5, 104], zoom: 5 });
   var ALLR = (m.ringIds || ["g331", "g219", "g228"]).concat(m.famousIds || []);
   HZ.drawRoutes(map, ALLR);
@@ -250,7 +298,7 @@
         fillColor: catColor[s.cat] || "#888", fillOpacity: .95
       }).addTo(provG);
       mk.bindPopup(function () {
-        return (s.img ? '<img src="' + s.img + '" style="width:100%;height:118px;object-fit:cover;border-radius:8px;margin-bottom:8px">' : "") +
+        return (s.img ? '<img loading="lazy" decoding="async" src="' + HZ.thumb(s.img) + '" style="width:100%;height:118px;object-fit:cover;border-radius:8px;margin-bottom:8px">' : "") +
           "<b>" + esc(s.name) + "</b> " + (s.key ? "★" : "") +
           '<span class="badge cat" style="--cc:' + (catColor[s.cat] || "#888") + ';margin-left:6px">' + esc(s.catName) + "</span><br>" +
           '<span style="color:#5A636C;font-size:12.5px;line-height:1.7">' + esc(s.desc) + "</span>" +

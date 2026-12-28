@@ -100,6 +100,7 @@
         if (p.border) mm.push('<span class="badge bd2">边境管制</span>');
         if (p.key) mm.push('<span class="badge k">重点</span>');
         var mtn = "";
+        var muse = (cat === "museum" && window.HZMP) ? HZMP.block(p.name) : "";
         if (cat === "mountain") {
           mtn = '<div class="mtnbox">' +
             (p.elev ? "<div>海拔<b>" + p.elev + " m</b></div>" : "") +
@@ -112,17 +113,28 @@
         }
         return '<div class="poiline" id="poi-' + p.id + '" style="--cc:var(--c-' + cat + ')">' +
           '<div class="th' + (p.img ? "" : " none") + '" ' +
-          (p.img ? 'style="background-image:url(\'' + p.img + '\')"' : "") + ">" + (p.img ? "" : esc(p.icon)) + "</div>" +
+          (p.img ? 'style="background-image:url(\'' + HZ.thumb(p.img) + '\')"' : "") + ">" + (p.img ? "" : esc(p.icon)) + "</div>" +
           '<div class="bd"><div class="t1"><b>' + esc(p.name) + "</b>" +
           (p.elev ? '<span class="badge">' + p.elev + "m</span>" : "") +
           '<button class="fs' + (HZ.isFav("p:" + p.id) ? " on" : "") + '" data-hz-f="p:' + p.id + '" title="收藏">' + (HZ.isFav("p:" + p.id) ? "★" : "☆") + "</button></div>" +
-          '<div class="ds">' + esc(p.desc || "") + "</div>" + mtn +
+          '<div class="ds">' + esc(p.desc || "") + "</div>" + mtn + muse +
+          '<div class="sbslot" data-sb="' + esc(p.name) + '" data-cat="' + cat + '"></div>' +
           (mm.length ? '<div class="mm">' + mm.join("") + "</div>" : "") +
           "</div></div>";
       }).join("") + "</div></section>");
   });
   if (!pois.length) html.push('<div class="tipbox">该节点暂未整理挂载点，可到 <a href="favorites.html?tab=browse">风景图鉴</a> 按线路浏览。</div>');
   $("#cmain").innerHTML = html.join("");
+
+  /* 景点现场/拍摄块：按需加载本省 brief 后填充槽位 */
+  var bpid = HZ.provIdByName(n.prov);
+  if (bpid && window.HZSB) {
+    HZ.loadJS("assets/js/brief_" + bpid + ".js?v=20261224e").then(function () {
+      document.querySelectorAll("#cmain .sbslot").forEach(function (sl) {
+        sl.outerHTML = HZSB.block(sl.getAttribute("data-sb"), sl.getAttribute("data-cat"));
+      });
+    });
+  }
 
   /* ---------- 侧栏 ---------- */
   var side = [];

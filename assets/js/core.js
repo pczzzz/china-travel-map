@@ -6,6 +6,8 @@
 var HZ = (function () {
   "use strict";
   var D = window.ROAD_DATA;
+  D.pois = D.pois || []; /* data_pois.js 按需加载的页面才有挂载点；其余页面空数组兼容 */
+  D.nodes = D.nodes || [];
 
   /* ---------- 索引 ---------- */
   var nodesById = {}, poisById = {}, routesById = {}, poisByNode = {}, nodesByRoute = {};
@@ -24,6 +26,29 @@ var HZ = (function () {
   var CATNAME = {}, Caticon = {};
   CATS.forEach(function (c) { CATNAME[c.id] = c.name; Caticon[c.id] = c.icon; });
   var KINDNAME = { city: "地级市", county: "县/县级市", district: "市辖区", town: "乡镇", pass: "垭口", scenic: "景区", port: "口岸" };
+
+  /* ---------- 按需加载 / 省名映射 / 列表缩略图 ---------- */
+  var _jsCache = {};
+  function loadJS(src) {
+    if (_jsCache[src]) return _jsCache[src];
+    _jsCache[src] = new Promise(function (res) {
+      var s = document.createElement("script");
+      s.src = src;
+      s.onload = function () { res(true); };
+      s.onerror = function () { res(false); };
+      document.head.appendChild(s);
+    });
+    return _jsCache[src];
+  }
+  function provIdByName(nm) {
+    var hit = (window.PROV_INDEX || []).filter(function (p) { return p.name === nm; })[0];
+    return hit ? hit.id : "";
+  }
+  function thumb(p) {
+    if (!p || p.indexOf("assets/images/") !== 0 || p.indexOf("thumbs/") >= 0) return p;
+    var f = p.slice("assets/images/".length);
+    return "assets/images/thumbs/" + f.replace(/\.(png|jpe?g|webp)$/i, ".jpg");
+  }
 
   /* ---------- 工具 ---------- */
   function esc(s) {
@@ -319,7 +344,7 @@ var HZ = (function () {
     if (nearP) chips += '<span class="badge">最近挂载 ' + esc(nearP.name) + " · " + distText(n, nearP) + "</span>";
     var v = isVisited(n.id);
     return '<div class="pop' + (v ? " visited" : "") + '" style="--rc:' + r.color + '">' +
-      (n.img ? '<div class="pop-img" style="background-image:url(\'' + n.img + '\')"><div class="tagline">' +
+      (n.img ? '<div class="pop-img" style="background-image:url(\'' + thumb(n.img) + '\')"><div class="tagline">' +
         esc(r.code) + " · " + kmf(n.km) + " · " + esc(n.prov) + "</div></div>" : "") +
       '<div class="pop-bd">' +
       '<div class="pop-h"><b>' + esc(n.name) + '</b><span class="cd">' + esc(r.code) + "</span>" +
@@ -343,7 +368,7 @@ var HZ = (function () {
     if (p.season) mm.push("最佳 " + esc(p.season));
     if (p.ticket) mm.push(esc(p.ticket));
     return '<div class="pop-poi" style="--cc:var(--c-' + p.cat + ')">' +
-      '<div class="th' + (p.img ? "" : " none") + '" ' + (p.img ? 'style="background-image:url(\'' + p.img + '\')"' : "") + ">" +
+      '<div class="th' + (p.img ? "" : " none") + '" ' + (p.img ? 'style="background-image:url(\'' + thumb(p.img) + '\')"' : "") + ">" +
       (p.img ? "" : esc(p.icon)) + "</div>" +
       '<div class="bd"><div class="nm">' + esc(p.name) + "</div>" +
       '<span class="ct">' + esc(p.catName) + "</span>" +
@@ -965,12 +990,15 @@ var HZ = (function () {
       })), "nd-prov") +
       drop("zhuti", "主题", [
         { href: "themes.html", t: "主题总览 · 玩法合集" },
+        { head: "户外" },
         { href: "hiking.html", t: "徒步登山 · 路线库与户外知识", sw: "#7A4E2D" },
         "-",
+        { head: "图鉴筛选" },
         { href: "favorites.html?tab=browse&cat=mountain", t: "山岳主题 · 5000m 级雪山", sw: "var(--c-mountain)" },
         { href: "favorites.html?tab=browse&cat=food", t: "美食主题 · 图鉴筛选", sw: "var(--c-food)" },
         { href: "favorites.html?tab=browse&cat=culture", t: "人文主题 · 古迹与民俗", sw: "var(--c-culture)" },
         "-",
+        { head: "策展线路" },
         { href: "theme.html?id=rmb", t: "跟着人民币去旅行", sw: "#1F6E43" },
         { href: "theme.html?id=xuxiake", t: "跟着徐霞客去旅行", sw: "#7A4E2D" },
         { href: "theme.html?id=mingshan", t: "爬名山 · 三山五岳与圣山", sw: "#3F6E54" },
@@ -985,9 +1013,9 @@ var HZ = (function () {
         { href: "theme.html?id=xhb", t: "夏冰寒 · 经典环线", tg: "13 条" }
       ]) +
       '<a href="favorites.html">收藏 · 图鉴<span class="navfav" id="navFav"></span></a>' +
-      '<a href="plan.html"' + (key === "plan" ? ' class="act"' : "") + '>行程规划<span class="navfav" style="font-weight:400;opacity:.65" title="一个入口：自己定目的地，或只给出发日期开旅行盲盒">＋推荐</span></a>' +
-      '<a href="prep.html"' + (key === "prep" ? ' class="act"' : '') + '>准备·足迹</a>' +
-      '<a href="guide.html">实用攻略</a>';
+      '<a href="plan.html"' + (key === "plan" ? ' class="act"' : "") + '>行程·盲盒<span class="navfav" style="font-weight:400;opacity:.65" title="一个入口两个标签：自己定目的地做行程，或只给出发日期开旅行盲盒">规划/盲盒</span></a>' +
+      '<a href="prep.html"' + (key === "prep" ? ' class="act"' : '') + '>内容准备·足迹</a>' +
+      '<a href="guide.html">出发攻略</a>';
   }
 
   /* ---------- 移动端导航抽屉 ----------
@@ -1093,7 +1121,7 @@ var HZ = (function () {
         "</div>";
     }
     return '<div class="poiline" id="poi-' + p.id + '" style="--cc:var(--c-' + p.cat + ')">' +
-      '<div class="th' + (p.img ? "" : " none") + '" ' + (p.img ? 'style="background-image:url(\'' + p.img + '\')"' : "") + ">" +
+      '<div class="th' + (p.img ? "" : " none") + '" ' + (p.img ? 'style="background-image:url(\'' + thumb(p.img) + '\')"' : "") + ">" +
       (p.img ? "" : esc(p.icon)) + "</div>" +
       '<div class="bd"><div class="t1"><b>' + esc(p.name) + "</b>" +
       (opt.showNode ? '<span class="badge">' + esc(p.nodeName) + "</span>" : "") +
@@ -1158,7 +1186,8 @@ var HZ = (function () {
     nodePopup: nodePopup, poiPopup: poiPopup, wirePopup: wirePopup,
     newFilter: newFilter, matchNode: matchNode, matchPoi: matchPoi,
     filterNodes: filterNodes, filterPois: filterPois, mountSidebar: mountSidebar, mountFilterBar: mountFilterBar,
-    markNav: markNav, buildNav: buildNav, initMobileNav: initMobileNav, toast: toast, poiRow: poiRow
+    markNav: markNav, buildNav: buildNav, initMobileNav: initMobileNav, toast: toast, poiRow: poiRow,
+    loadJS: loadJS, provIdByName: provIdByName, thumb: thumb
   };
 })();
 

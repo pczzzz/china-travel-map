@@ -8,7 +8,7 @@
   var TD = window.THEME_DATA || {}, TG = window.THEME_GROUPS || {};
 
   /* 独立主题的展示顺序（上一/下一导航用） */
-  var ORDER = ["rmb", "xuxiake", "mingshan", "mingren", "keben", "shenhua", "guobao", "shuise", "sanguo", "chama", "hongse"];
+  var ORDER = ["rmb", "xuxiake", "mingshan", "mingren", "keben", "shenhua", "guobao", "shuise", "sanguo", "chama", "hongse", "tangshi", "silu", "mingmo"];
 
   $("#navVisited").textContent = "已去 " + HZ.visitedTotal();
 
@@ -86,7 +86,7 @@
       var s = x.s;
       return '<div class="tstop">' +
         (x.img
-          ? '<div class="timg" style="background-image:url(\'' + x.img + '\')"><span class="tnum">' + x.i + "</span></div>"
+          ? '<div class="timg" style="background-image:url(\'' + HZ.thumb(x.img) + '\')"><span class="tnum">' + x.i + "</span></div>"
           : '<div class="timg none" style="background:linear-gradient(135deg,' + t.c + "33," + t.c + '18)"><span class="tnum">' + x.i + "</span>" + esc(t.ic) + "</div>") +
         '<div class="tbody">' +
         '<div class="t1"><b>' + esc(s.n) + "</b>" +
@@ -100,6 +100,8 @@
           (HZ.isFav("p:" + x.poi.id) ? "★ 已收藏" : "☆ 收藏") + "</button>" +
           '<a class="stbtn" style="text-decoration:none" href="favorites.html?tab=browse&q=' + encodeURIComponent(x.poi.name) + '">图鉴详情</a>'
           : "") +
+        (s.link ? '<a class="stbtn" style="text-decoration:none" href="' + esc(s.link) + '">读故事卡</a>' : "") +
+        (window.HZMP && HZMP.get(s.n) ? '<a class="stbtn" style="text-decoration:none" href="' + (x.poi ? "city.html?id=" + x.poi.node + "#cat-museum" : "province.html?id=" + HZ.provIdByName(s.prov)) + '">到馆预习单</a>' : "") +
         "</div></div></div>";
     }).join("");
 

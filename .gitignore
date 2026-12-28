@@ -12,3 +12,9 @@ tools/_serve.log
 *.bak_*
 _tiletest/
 tools/_*
+
+# 编译产物与构建中间件（不入库）
+__pycache__/
+tools/image_report*.json
+tools/node_geo_cache.json
+tools/jobs_*.json

@@ -6,6 +6,8 @@
 - source 非空（核实纪律）；story 不少于 100 字
 - city 必须存在于对应分省路书 cities；spot 若填写必须存在于 spots
 - legend:true 的卡 hook 或 story 须含「传说」字样
+- ai 字段若填写须为 true/false；缺省按批次草稿特征（story 含「这张卡讲」）
+  识别 AI 辅助卡，页面标「AI辅助，已人工核实」（P1-6 核实纪律）
 只校验不生成：故事卡为手写内容层，禁止脚本覆盖。
 """
 import io, json, re, sys, os
@@ -19,7 +21,7 @@ def load_story(path):
     s = io.open(path, encoding="utf-8").read()
     m = re.search(r"STORY_DATA\.(\w+)\s*=\s*", s)
     if not m:
-        raise ValueError("未找到 STORY_DATA 赋值: " + path)
+        return None, None  # 非故事卡数据文件（如 themes_story.js）跳过
     body = s[m.end():].rstrip()
     if body.endswith(";"):
         body = body[:-1]
@@ -41,11 +43,16 @@ def load_prov(pid):
 
 def main():
     errs, warns, seen = [], [], {}
+    ai_n = 0
+    nfiles = 0
     files = sorted(f for f in os.listdir(os.path.join(BASE, "assets", "js"))
                    if re.match(r"story_\w+\.js$", f))
     total = 0
     for f in files:
         pid, data = load_story(os.path.join(BASE, "assets", "js", f))
+        if pid is None:
+            continue
+        nfiles += 1
         prov = load_prov(pid)
         cities = {c["id"]: c["name"] for c in (prov or {}).get("cities", [])}
         spots = {s["id"] for s in (prov or {}).get("spots", [])}
@@ -83,7 +90,11 @@ def main():
                     errs.append("%s spot 不存在于分省路书: %s" % (cid, c.get("spot")))
             if c.get("legend") and "传说" not in (c.get("hook", "") + c.get("story", "")):
                 errs.append("%s legend:true 但未标明传说" % cid)
-    print("故事卡校验：%d 文件 / %d 卡" % (len(files), total))
+            if "ai" in c and not isinstance(c["ai"], bool):
+                errs.append("%s ai 字段须为 true/false" % cid)
+            if c.get("ai") is True or (c.get("ai") is not False and "这张卡讲" in c.get("story", "")):
+                ai_n += 1
+    print("故事卡校验：%d 文件 / %d 卡（AI辅助标识 %d 卡）" % (nfiles, total, ai_n))
     for w in warns:
         print("  [warn]", w)
     for e in errs:

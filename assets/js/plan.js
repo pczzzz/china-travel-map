@@ -281,9 +281,16 @@
   function suggestNames(name) {
     var nm = String(name || "").trim().slice(0, 2);
     if (!nm) return [];
-    var out = [], seen = {};
-    for (var i = 0; i < allPool().length && out.length < 6; i++) {
-      var n = allPool()[i];
+    var out = [], seen = {}, pool = allPool(), i, n;
+    /* P2-10：备料城市优先 */
+    if (window.HZREADY) {
+      for (i = 0; i < pool.length && out.length < 6; i++) {
+        n = pool[i];
+        if (n.name.indexOf(nm) >= 0 && !seen[n.name] && HZREADY.cardsFor(n.name, n.prov)) { seen[n.name] = 1; out.push(n.name); }
+      }
+    }
+    for (i = 0; i < pool.length && out.length < 6; i++) {
+      n = pool[i];
       if (n.name.indexOf(nm) >= 0 && !seen[n.name]) { seen[n.name] = 1; out.push(n.name); }
     }
     return out;
@@ -459,10 +466,28 @@
     var dl = $("#dlPts"); if (!dl) return;
     var seen = {};
     var rows = pointList().concat(CUSTOMS_RAW.map(function (g) { return [-1, mkCustom(g)]; }));
-    dl.innerHTML = rows.filter(function (x) {
+    rows = rows.filter(function (x) {
       if (seen[x[1].name]) return false; seen[x[1].name] = 1; return true;
-    }).map(function (x) {
-      return '<option value="' + esc(x[1].name) + '">' + esc(x[1].prov) + "</option>";
+    });
+    /* P2-10：知识卡已备好的城市排前，候选标注备料卡数 */
+    if (window.HZREADY) {
+      rows.sort(function (a, b) {
+        var pa = HZREADY.cardsFor(a[1].name, a[1].prov), pb = HZREADY.cardsFor(b[1].name, b[1].prov);
+        return ((pb > 0) - (pa > 0)) || (pb - pa);
+      });
+    }
+    dl.innerHTML = rows.map(function (x) {
+      var lab = esc(x[1].prov);
+      if (window.HZREADY) { var c = HZREADY.cardsFor(x[1].name, x[1].prov); if (c) lab += " · 已备料" + c + "卡"; }
+      return '<option value="' + esc(x[1].name) + '">' + lab + "</option>";
+    }).join("");
+  }
+  function prepChipsHtml() {
+    if (!window.HZREADY || !HZREADY.cities.length) return "";
+    return HZREADY.top(10).map(function (c) {
+      var nm = (c.match && c.match.length > 1) ? c.match[1] : c.cityName;
+      return '<button class="btn btn-line btn-sm" type="button" data-prepcity="' + esc(nm) + '" data-prov="' + esc(c.prov) + '">' +
+        esc(nm.split(" · ")[0]) + "<b style=\"color:var(--cta);margin-left:4px\">" + c.n + "卡</b></button>";
     }).join("");
   }
   function resolvePoint(text) {
@@ -540,7 +565,8 @@
       '<span class="viachips" id="viaChips">' + viaChipsHtml() + "</span>" +
       '<span class="viaadd"><input id="fVia" list="dlPts" placeholder="输入途经点名回车" /><button class="btn btn-line btn-sm" id="btnVia">+ 添加</button></span>' +
       "</div></div>" +
-      '<datalist id="dlPts"></datalist></div>' +
+      '<datalist id="dlPts"></datalist>' +
+      (window.HZREADY && HZREADY.cities.length ? '<div class="fld wider" style="margin-top:8px"><label>备料优先 · 故事卡已建的城市（点选设为终点，预习直接决定先去哪）</label><div id="prepChips" style="display:flex;gap:6px;flex-wrap:wrap">' + prepChipsHtml() + "</div></div>" : "") + "</div>" +
 
       '<div class="pfgroup"><div class="pft">② WHEN 日期与节奏 <em>出发+返程都有，专家才能反推每日行程并校验窗口</em></div>' +
       '<div class="fld"><label>出发日期</label><input type="date" id="fDate" value="' + esc(O.date) + '" /></div>' +
@@ -612,6 +638,11 @@
       });
     });
     $("#btnVia").addEventListener("click", addVia);
+    if ($("#prepChips")) HZ.on($("#prepChips"), "[data-prepcity]", "click", function (e, b) {
+      var nm = b.getAttribute("data-prepcity");
+      O.to = nm; if ($("#fTo")) $("#fTo").value = nm;
+      run(); HZ.toast("终点设为「" + nm + "」：该城故事卡已备好");
+    });
     $("#fVia").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addVia(); } });
     HZ.on($("#viaChips"), "[data-via-del]", "click", function (e, b) {
       O.via.splice(+b.getAttribute("data-via-del"), 1); renderVia(); run();

@@ -26,7 +26,9 @@
       $("#pvHead").innerHTML = '<div class="wrap"><h1>省份路书制作中</h1><p class="lead">该省尚未上线，先看看 <a style="color:var(--cta)" href="province.html?id=sichuan">四川</a> 或返回 <a style="color:var(--cta)" href="provinces.html">省份总览</a>。</p></div>';
       return;
     }
-    init(P);
+    if (window.HZSB) {
+      HZ.loadJS("assets/js/brief_" + id + ".js?v=20261224e").then(function () { init(P); });
+    } else { init(P); }
   });
 
   function init(P) {
@@ -189,7 +191,7 @@
       if (s.season) mm.push('<span class="badge">最佳 ' + esc(s.season) + "</span>");
       if (s.level) mm.push('<span class="badge k">' + esc(s.level) + "</span>");
       return '<article class="acard' + (v ? " visited" : "") + '" style="--cc:var(--c-' + s.cat + ')" data-sid="' + s.id + '">' +
-        '<div class="im' + (s.img ? "" : " none") + '"' + (s.img ? ' style="background-image:url(\'' + s.img + '\')"' : "") + ' data-sid="' + s.id + '">' +
+        '<div class="im' + (s.img ? "" : " none") + '"' + (s.img ? ' style="background-image:url(\'' + HZ.thumb(s.img) + '\')"' : "") + ' data-sid="' + s.id + '">' +
         (s.img ? "" : esc(s.name.slice(0, 2))) +
         '<span class="ct">' + esc(s.catName) + "</span>" +
         (s.key ? '<span class="kf">★ 重点</span>' : "") +
@@ -201,7 +203,9 @@
         (s.elev ? "<span>·</span><span>海拔 " + s.elev + " m</span>" : "") +
         (s.diff ? "<span>·</span><span>难度 " + "★".repeat(s.diff) + "</span>" : "") + "</div>" +
         "<p>" + esc(s.desc) + "</p>" +
-        (mm.length ? '<div class="mm">' + mm.join("") + "</div>" : "") + "</div></article>";
+        (mm.length ? '<div class="mm">' + mm.join("") + "</div>" : "") +
+        (s.cat === "museum" && window.HZMP ? HZMP.block(s.name) : "") +
+        (window.HZSB ? HZSB.block(s.name, s.cat) : "") + "</div></article>";
     }
     var SPOT_PAGE = 12, spotExpanded = false;
     function renderSpots() {
@@ -285,7 +289,7 @@
       return '<div class="fooditem' + (f.img ? "" : " noimg") + '">' +
         '<div class="fi-tx"><b>' + esc(f.name) + " <i>" + esc(f.cityName || f.city) + "</i></b>" +
         "<p>" + esc(f.desc) + "</p></div>" +
-        '<div class="fi-im' + (f.img ? "" : " none") + '"' + (f.img ? ' style="background-image:url(\'' + f.img + '\')"' : "") + ">" +
+        '<div class="fi-im' + (f.img ? "" : " none") + '"' + (f.img ? ' style="background-image:url(\'' + HZ.thumb(f.img) + '\')"' : "") + ">" +
         (f.img ? "" : esc(f.name.slice(0, 2))) + "</div></div>";
     }).join("");
     var nFoodImg = P.foods.filter(function (f) { return f.img; }).length;
@@ -320,7 +324,7 @@
         fillColor: CATCOLOR[s.cat] || "#888", fillOpacity: .95
       }).addTo(m._hz.pois);
       mk.bindPopup(function () {
-        return (s.img ? '<img src="' + s.img + '" style="width:100%;height:120px;object-fit:cover;border-radius:8px;margin-bottom:8px">' : "") +
+        return (s.img ? '<img loading="lazy" decoding="async" src="' + HZ.thumb(s.img) + '" style="width:100%;height:120px;object-fit:cover;border-radius:8px;margin-bottom:8px">' : "") +
           "<b>" + esc(s.name) + "</b> " + (s.key ? "★" : "") +
           '<span class="badge cat" style="--cc:' + CATCOLOR[s.cat] + ';margin-left:6px">' + esc(s.catName) + "</span><br>" +
           '<span style="color:#5A636C;font-size:12.5px;line-height:1.7">' + esc(s.desc) + "</span>" +

@@ -49,7 +49,7 @@
     { id: "money", ic: "¥", name: "预算参考" },
     { id: "pit", ic: "坑", name: "常见坑" },
     { id: "shoot", ic: "拍", name: "拍摄技巧" },
-    { id: "ck", ic: "✓", name: "行前清单" }
+    { id: "ck", ic: "✓", name: "出发装备勾选" }
   ];
   $("#gtabs").innerHTML = TABS.map(function (t, i) {
     return '<button class="gtab' + (i === 0 ? " on" : "") + '" data-tab="' + t.id + '">' + esc(t.name) + "</button>";
@@ -372,7 +372,7 @@
     '<div class="tipbox"><b>落地建议：</b>出发前用「目标三问」定片型，按「骨架 + 分镜清单」列拍摄表；现场按「总体→局部→细节→体验」四层递进拍，收工前对照清单补漏。拍云海/日出前先查降雨、风力风向与云顶高度三项指标。</div>';
 
   P.ck =
-    '<div class="gcard"><h3><span class="ic">✓</span>行前清单（勾选状态保存在本机浏览器）</h3>' +
+    '<div class="gcard"><h3><span class="ic">✓</span>出发装备勾选（状态保存在本机 · 拍摄任务勾选见 <a href="prep.html">内容准备·足迹</a>）</h3>' +
     '<div class="gk-bar">' +
     '<div class="gk-mode">' +
     '<button class="btn btn-sm btn-line on" data-mode="simple" type="button">精简版 · ' + CKS.reduce(function (s, g) { return s + g[1].length; }, 0) + " 项</button>" +

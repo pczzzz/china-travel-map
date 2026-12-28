@@ -11,6 +11,7 @@
   "use strict";
   var esc = HZ.esc, on = HZ.on, el = HZ.el;
   var SD = window.STORY_DATA || {};
+  function syncSD() { SD = window.STORY_DATA || {}; }
   var PKEY = "huanzhongguo.v2.prod";
   var st; try { st = JSON.parse(localStorage.getItem(PKEY) || "{}"); } catch (e) { st = {}; }
   st.cards = st.cards || {}; st.nodes = st.nodes || {};
@@ -102,12 +103,16 @@
       '<div class="wform"><input data-f="media" placeholder="如 SC-CD-20261001-都江堰-01" />' +
       '<button class="btn btn-sm btn-line" data-act="media-add" data-key="' + esc(key) + '">挂钩</button></div></div>';
   }
+  /* AI 辅助识别（P1-6）：显式 ai:true/false 优先；缺省按批次草稿特征
+     （story 含「这张卡讲」规划句）识别。标识口径：AI辅助，已人工核实。 */
+  function aiAssisted(c) { return c.ai === true || (c.ai !== false && /这张卡讲/.test(c.story || "")); }
   function cardBlock(c, withCity) {
     var key = "c:" + c.id;
     return '<div class="scard">' +
       '<div class="sc-h"><span class="badge k">' + esc(c.type) + "</span><b>" + esc(c.name) + "</b>" +
       '<span class="d">' + esc(c.era || "") + "</span>" + (withCity ? '<span class="d">' + esc(c.cityName) + "</span>" : "") +
-      (c.legend ? '<span class="badge bd2">传说</span>' : "") + "</div>" +
+      (c.legend ? '<span class="badge bd2">传说</span>' : "") +
+      (aiAssisted(c) ? '<span class="badge bd3">AI辅助，已人工核实</span>' : "") + "</div>" +
       '<div class="sc-hook">' + esc(c.hook) + "</div>" +
       "<details" + (storyOpen ? " open" : "") + "><summary>故事 · 出处 · 现场 · 拍摄建议</summary>" +
       '<p class="sc-story">' + esc(c.story) + "</p>" +
@@ -115,7 +120,9 @@
       '<div><div class="sc-mt">出处（可查证）</div><ol>' + arr(c.source).map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol></div>" +
       '<div><div class="sc-mt">现场点位</div><ul>' + arr(c.site, "·").map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ul></div>" +
       '<div><div class="sc-mt">拍摄建议（可选执行）</div><ul>' + arr(c.shoot, "·").map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ul></div>" +
-      "</div></details>" + worksBlock(key) + mediaBlock(key) + "</div>";
+      "</div></details>" +
+      '<div class="sc-foot"><span class="sc-ft-k">出处</span>' + arr(c.source).map(function (s) { return esc(s); }).join("；") + "</div>" +
+      worksBlock(key) + mediaBlock(key) + "</div>";
   }
   function timelineChips(key, cards, node) {
     var s = nodeSt(key);
@@ -131,7 +138,7 @@
   function checkBlock(key, items) {
     var s = nodeSt(key);
     var done = items.filter(function (it) { return s.check[it.k]; }).length;
-    return '<div class="hzs-check"><div class="hzs-sub">拍摄清单（建议任务，可全不勾） <b>' + done + "/" + items.length + "</b></div>" +
+    return '<div class="hzs-check"><div class="hzs-sub">拍摄任务勾选（建议任务，可全不勾 · 出发装备见 <a href="guide.html">出发攻略</a>） <b>' + done + "/" + items.length + "</b></div>" +
       items.map(function (it) {
         return '<label class="hzs-ck"><input type="checkbox" data-act="check" data-key="' + esc(key) + '" data-k="' + esc(it.k) + '"' +
           (s.check[it.k] ? " checked" : "") + " /><span>" + esc(it.t) + "</span></label>";
@@ -141,6 +148,7 @@
   /* ---------- 城市页 ---------- */
   var curMount = null;
   function mountCity() {
+    syncSD();
     var n = HZ.nodesById[HZ.param("id")]; if (!n) return;
     var pid = provIdByName(n.prov);
     var cards = pid ? cardsForCity(pid, n.name) : [];
@@ -150,17 +158,21 @@
     var s = nodeSt(key);
     var html = '<section class="panel" style="margin-bottom:16px"><div class="panel-h"><h3>故事与准备</h3>' +
       '<span class="n">内容层 · 不绑定发布形式</span>' +
+      '<button class="btn btn-sm btn-line" data-act="sheet" data-key="' + esc(key) + '" type="button">导出任务单</button>' +
+      '<button class="btn btn-sm btn-line" data-act="sheet-print" data-key="' + esc(key) + '" type="button">打印版</button>' +
       '<button class="btn btn-sm btn-line" style="margin-left:auto" data-act="togglestories" type="button">' +
       (storyOpen ? "收起故事卡 ▴" : "展开 " + cards.length + " 张故事卡 ▾") + "</button></div><div class=\"panel-b\">" +
       timelineChips(key, cards, n) +
       (cards.length ? (storyOpen ? cards.map(function (c) { return cardBlock(c, false); }).join("") :
-        '<div class="hzs-note">故事卡默认收起；点右上「展开」查看 ' + cards.length + ' 张卡的故事、出处、现场与拍摄建议。</div>') :
+        '<div class="hzs-note">故事卡默认收起；点右上「展开」查看 ' + cards.length + ' 张卡。</div>' +
+        '<div class="hzs-note">首卡钩子：' + esc(cards[0].hook) + '</div>') :
         '<div class="tipbox">该城故事卡待建：可在 story_' + (pid || "prov") + '.js 补充（内容可以先存在，不做任何衍生）。</div>') +
       checkBlock(key, items) +
       '<div class="hzs-visit"><span>到访日期（可选）</span><input type="date" data-act="visit" data-key="' + esc(key) + '" value="' + esc(s.visit || "") + '" /></div>' +
       worksBlock(key, "这座城的衍生记录（可选）") + mediaBlock(key) +
       '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">' +
       '<button class="btn btn-sm btn-line" data-act="sheet" data-key="' + esc(key) + '">导出拍摄任务单（Markdown）</button>' +
+      '<button class="btn btn-sm btn-line" data-act="sheet-print" data-key="' + esc(key) + '">导出拍摄任务单（打印版）</button>' +
       (pid && cards.length ? '<a class="btn btn-sm btn-line" href="province.html?id=' + pid + '&city=' + cards[0].city + '">在省路书看该城故事</a>' : "") +
       '<a class="btn btn-sm btn-line" href="prep.html">准备度总览</a></div>' +
       "</div></section>";
@@ -193,6 +205,7 @@
     }
     function render() {
       var cid = selCity();
+      syncSD();
       var cards = ((SD[pid] || {}).cards || []);
       var html;
       if (!cid) {
@@ -213,8 +226,13 @@
           '<button class="btn btn-sm btn-line" data-act="togglestories" type="button">' +
           (storyOpen ? "收起故事卡 ▴" : "展开 " + cc.length + " 张故事卡 ▾") + "</button></div>" +
           (cc.length ? (storyOpen ? cc.map(function (c) { return cardBlock(c, false); }).join("") :
-            '<div class="hzs-note">故事卡默认收起；点右上「展开」查看故事、出处、现场与拍摄建议。</div>') :
-            '<div class="tipbox">该城故事卡待建（分批补充中）；先看上方景点与下方美食。</div>') + "</div>";
+            '<div class="hzs-note">故事卡默认收起；点右上「展开」查看故事、出处、现场与拍摄建议。</div>' +
+            (cc[0] ? '<div class="hzs-note">首卡钩子：' + esc(cc[0].hook) + '</div>' : "")) :
+            '<div class="tipbox">该城故事卡待建（分批补充中）；先看上方景点与下方美食。</div>') +
+          (cc.length ? '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' +
+            '<button class="btn btn-sm btn-line" data-act="sheet" data-key="' + esc(pid + ":" + cid) + '">导出该城任务单（Markdown）</button>' +
+            '<button class="btn btn-sm btn-line" data-act="sheet-print" data-key="' + esc(pid + ":" + cid) + '">导出该城任务单（打印版）</button>' +
+            '<a class="btn btn-sm btn-line" href="prep.html">准备度总览</a></div>' : "") + "</div>";
       }
       host.innerHTML = html;
     }
@@ -233,7 +251,50 @@
     curMount = render;
   }
 
-  /* ---------- 准备度总览 ---------- */
+  /* ---------- 准备度总览（按省折叠 · 城市展开看具体内容） ---------- */
+  var prepOpenProv = {}, prepOpenCity = {};
+  function prepCityDetail(pid, cid) {
+    syncSD();
+    var cs = ((SD[pid] || {}).cards || []).filter(function (c) { return c.city === cid; });
+    var cname = (cs[0] || {}).cityName || cid;
+    var P = window.PROV_DATA && window.PROV_DATA[pid];
+    var node = ringNodeFor(pid, cname);
+    var pois = node ? (HZ.poisByNode[node.id] || []) : (P ? (P.spots || []).filter(function (sp) { return sp.city === cid; }) : []);
+    var h = '<div class="hzs-sub">' + esc(cname) + ' · 故事卡 <b>' + cs.length + '</b> 张' +
+      (node ? '<span class="hzs-note">国道挂载节点：' + esc(node.name) + '（' + esc(node.route.toUpperCase()) + '）</span>' : '') + '</div>';
+    h += cs.length ? cs.map(function (c) { return cardBlock(c, false); }).join("") : '<div class="tipbox">该城故事卡待建。</div>';
+    h += '<div class="hzs-sub">挂载点 / 景点 <b>' + pois.length + '</b> 处（与城市页、省路书同内容）</div>';
+    h += pois.length ? pois.map(function (p) {
+      var catName = (HZ.CATS.filter(function (c) { return c.id === p.cat; })[0] || {}).name || p.cat;
+      return '<div class="prep-poi"><h4>' + esc(p.name) + ' <span class="badge">' + esc(catName) + '</span></h4>' +
+        (p.desc ? '<div class="d">' + esc(p.desc) + '</div>' : '') +
+        (window.HZMP ? HZMP.block(p.name) : "") + (window.HZSB ? HZSB.block(p.name, p.cat) : "") + "</div>";
+    }).join("") : '<div class="hzs-note">该城暂无挂载点。</div>';
+    h += '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' +
+      '<a class="btn btn-sm btn-line" href="province.html?id=' + pid + '&city=' + cid + '&stories=open">省路书·该城故事面板</a>' +
+      (node ? '<a class="btn btn-sm btn-line" href="city.html?id=' + node.id + '">节点页</a>' : "") +
+      '<button class="btn btn-sm btn-line" data-act="sheet" data-key="' + esc(pid + ":" + cid) + '" type="button">导出该城任务单</button></div>';
+    return h;
+  }
+  function prepToggleProv(pid) {
+    prepOpenProv[pid] = !prepOpenProv[pid];
+    var open = prepOpenProv[pid];
+    Array.prototype.forEach.call(document.querySelectorAll('tr.prep-prov[data-prov="' + pid + '"]'), function (tr) { tr.classList.toggle("open", open); });
+    Array.prototype.forEach.call(document.querySelectorAll('tr.prep-city[data-prov="' + pid + '"],tr.prep-detail[data-prov="' + pid + '"]'), function (tr) { tr.classList.toggle("prep-hide", !open); });
+  }
+  function prepToggleCity(pid, cid, force) {
+    var key = pid + ":" + cid;
+    var exist = document.querySelector('tr.prep-detail[data-prov="' + pid + '"][data-city="' + cid + '"]');
+    if (exist && force !== true) { exist.parentNode.removeChild(exist); delete prepOpenCity[key]; return; }
+    if (exist) return;
+    var cityRow = document.querySelector('tr.prep-city[data-prov="' + pid + '"][data-city="' + cid + '"]');
+    if (!cityRow) return;
+    prepOpenCity[key] = true;
+    var tr = document.createElement("tr");
+    tr.className = "prep-detail"; tr.setAttribute("data-prov", pid); tr.setAttribute("data-city", cid);
+    tr.innerHTML = '<td colspan="7"><div class="prep-detailbox">' + prepCityDetail(pid, cid) + "</div></td>";
+    cityRow.parentNode.insertBefore(tr, cityRow.nextSibling);
+  }
   function mountPrep() {
     var cards = allCards();
     var works = 0, media = 0, ckDone = 0, ckAll = 0;
@@ -243,11 +304,13 @@
       ckDone += Object.keys(s.check || {}).filter(function (x) { return s.check[x]; }).length;
     });
     var ringIds = HZ.D.nodes.filter(function (n) { return HZ.D.meta.ringIds.indexOf(n.route) >= 0; }).map(function (n) { return n.id; });
-    var rows = [];
-    Object.keys(SD).forEach(function (pid) {
-      var P = window.PROV_DATA && window.PROV_DATA[pid];
+    var order = (window.PROV_INDEX || []).map(function (p) { return p.id; });
+    var groups = [];
+    Object.keys(SD).sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); }).forEach(function (pid) {
       var cs = (SD[pid].cards || []);
+      if (!cs.length) return;
       var cities = uniq(cs.map(function (c) { return c.city; }));
+      var rows = [];
       cities.forEach(function (cid) {
         var cc = cs.filter(function (c) { return c.city === cid; });
         var cname = (cc[0] || {}).cityName || cid;
@@ -261,11 +324,14 @@
         var w = (s.works || []).length + cc.reduce(function (a, c) { return a + (cardSt(c.id).works || []).length; }, 0);
         var m = (s.media || []).length + cc.reduce(function (a, c) { return a + (cardSt(c.id).media || []).length; }, 0);
         var vd = s.visit || (node && HZ.isVisited(node.id) ? fmtDate(HZ.visitedIds()[node.id]) : "");
-        rows.push("<tr><td>" + esc(provName(pid)) + "</td><td>" + esc(cname) + "</td><td>" + cc.length + "</td><td>" + done + "/" + items.length +
+        rows.push('<tr class="prep-city prep-hide" data-prov="' + pid + '" data-city="' + cid + '"><td>' +
+          '<button class="prep-citybtn" data-act="prep-city" data-prov="' + pid + '" data-city="' + cid + '" type="button">' + esc(cname) + " ▾</button></td><td>" + cc.length + "</td><td>" + done + "/" + items.length +
           "</td><td>" + w + "</td><td>" + m + "</td><td>" + (vd ? esc(vd) : "—") + "</td><td>" +
           '<a href="province.html?id=' + pid + '&city=' + cid + '">省路书·该城</a>' +
           (node ? ' · <a href="city.html?id=' + node.id + '">节点页</a>' : "") + "</td></tr>");
       });
+      groups.push('<tr class="prep-prov" data-prov="' + pid + '" data-act="prep-prov"><td colspan="7"><span class="prep-caret">▸</span>' +
+        esc(provName(pid)) + '<span class="prep-sum">' + cs.length + " 卡 · " + cities.length + " 城 · 点省名展开/收起</span></td></tr>" + rows.join(""));
     });
     var html = '<section class="page-head"><div class="wrap"><div class="eyebrow">PREP · 准备度总览</div>' +
       "<h1>库的厚度，<span style=\"color:var(--cta)\">不是发布义务</span></h1>" +
@@ -277,9 +343,9 @@
        ["环线已去", HZ.visitedCount(ringIds) + "/" + ringIds.length]].map(function (x) {
         return '<div style="background:#fffdf8;border:1px solid #e3ddd0;border-radius:12px;padding:12px 16px;min-width:150px;flex:1"><div style="font-size:12px;color:#8a94a0;margin-bottom:6px">' + x[0] + '</div><div style="font-size:26px;font-weight:800;color:#14212b">' + x[1] + "</div></div>";
       }).join("") + "</div>" +
-      '<div class="panel"><div class="panel-h"><h3>分省分城进度</h3><span class="n">仅列已建故事卡的省份</span></div><div class="panel-b tight">' +
-      '<table class="hzs-table"><thead><tr><th>省</th><th>城市</th><th>卡</th><th>清单</th><th>衍生</th><th>素材</th><th>足迹</th><th>入口</th></tr></thead><tbody>' +
-      rows.join("") + "</tbody></table></div></div>" +
+      '<div class="panel"><div class="panel-h"><h3>分省分城进度</h3><span class="n">按省折叠 · 点城市名展开故事卡与挂载点详情</span></div><div class="panel-b tight">' +
+      '<table class="hzs-table"><thead><tr><th>城市</th><th>卡</th><th>清单</th><th>衍生</th><th>素材</th><th>足迹</th><th>入口</th></tr></thead><tbody>' +
+      groups.join("") + "</tbody></table></div></div>" +
       '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">' +
       '<button class="btn btn-sm btn-line" data-act="prod-export">导出个人进度 JSON</button>' +
       '<button class="btn btn-sm btn-line" data-act="prod-import">导入个人进度 JSON</button>' +
@@ -289,31 +355,138 @@
     var host = document.getElementById("hzsPrep");
     if (!host) { host = el('<div id="hzsPrep"></div>'); document.querySelector("main") ? document.querySelector("main").appendChild(host) : document.body.appendChild(host); }
     host.innerHTML = html;
+    Object.keys(prepOpenProv).forEach(function (pid) { if (prepOpenProv[pid]) { prepOpenProv[pid] = false; prepToggleProv(pid); } });
+    Object.keys(prepOpenCity).forEach(function (k) { var pp = k.split(":"); prepToggleCity(pp[0], pp[1], true); });
+    var op = HZ.param("open");
+    if (op && op.indexOf(":") > 0) {
+      var pp2 = op.split(":");
+      if (!prepOpenProv[pp2[0]]) prepToggleProv(pp2[0]);
+      prepToggleCity(pp2[0], pp2[1], true);
+      var hr = document.querySelector('tr.prep-city[data-prov="' + pp2[0] + '"][data-city="' + pp2[1] + '"]');
+      if (hr) hr.scrollIntoView({ block: "center" });
+    }
     curMount = mountPrep;
   }
-
-  /* ---------- 任务单导出 ---------- */
-  function sheet(key) {
+  document.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest ? e.target.closest("[data-act]") : null;
+    if (!t) return;
+    var act = t.getAttribute("data-act");
+    if (act === "prep-prov") prepToggleProv(t.getAttribute("data-prov"));
+    else if (act === "prep-city") prepToggleCity(t.getAttribute("data-prov"), t.getAttribute("data-city"));
+  });  /* ---------- 任务单导出（P2-9：Markdown / 打印版，含博物馆预习与硬性特别提示） ---------- */
+  function cardMarks(c) { return (c.legend ? "［传说］" : "") + (aiAssisted(c) ? "［AI辅助，已人工核实］" : ""); }
+  function sheetData(key) {
+    syncSD();
     var isNode = key.indexOf("n:") === 0;
     var n = isNode ? HZ.nodesById[key.slice(2)] : null;
-    var pid, cname, cards, items;
-    if (n) { pid = provIdByName(n.prov); cname = n.name; cards = cardsForCity(pid, cname); items = checklistItems(uniq((HZ.poisByNode[n.id] || []).map(function (p) { return p.cat; }))); }
-    else { pid = key.split(":")[0]; var cid = key.split(":")[1]; cards = cardsForCity(pid, cid); cname = (cards[0] || {}).cityName || cid; items = checklistItems(cityCats(pid, cid)); }
-    var s = nodeSt(key);
-    var md = ["# " + cname + " · 拍摄任务单（建议，可全不执行）", "", "生成：" + new Date().toLocaleString("zh-CN"), "", "## 清单"];
-    items.forEach(function (it) { md.push("- [" + (s.check[it.k] ? "x" : " ") + "] " + it.t); });
+    var pid, cname, cards, items, musePois, allPois;
+    if (n) {
+      pid = provIdByName(n.prov); cname = n.name;
+      cards = cardsForCity(pid, cname);
+      var pois = HZ.poisByNode[n.id] || [];
+      items = checklistItems(uniq(pois.map(function (p) { return p.cat; })));
+      musePois = pois.filter(function (p) { return p.cat === "museum"; });
+      allPois = pois;
+    } else {
+      pid = key.split(":")[0]; var cid = key.split(":")[1];
+      cards = cardsForCity(pid, cid);
+      cname = (cards[0] || {}).cityName || cid;
+      items = checklistItems(cityCats(pid, cid));
+      var P = window.PROV_DATA && window.PROV_DATA[pid];
+      musePois = P ? (P.spots || []).filter(function (sp) { return sp.city === cid && sp.cat === "museum"; }) : [];
+      allPois = P ? (P.spots || []).filter(function (sp) { return sp.city === cid; }) : [];
+    }
+    return { cname: cname, cards: cards, items: items, musePois: musePois, allPois: allPois || [], s: nodeSt(key) };
+  }
+  function sheet(key) {
+    var d = sheetData(key), s = d.s;
+    var md = ["# " + d.cname + " · 拍摄任务单（建议，可全不执行）", "", "生成：" + new Date().toLocaleString("zh-CN"), "", "## 清单"];
+    d.items.forEach(function (it) { md.push("- [" + (s.check[it.k] ? "x" : " ") + "] " + it.t); });
     md.push("", "## 故事卡");
-    cards.forEach(function (c) {
-      md.push("### " + c.name + "（" + c.type + "·" + (c.era || "") + "）", "- 钩子：" + c.hook, "- 现场：" + c.site, "- 出处：" + c.source);
-      (c.shoot || []).forEach(function (x) { md.push("- 拍：" + x); });
+    d.cards.forEach(function (c) {
+      md.push("### " + c.name + "（" + c.type + "·" + (c.era || "") + "）" + cardMarks(c), "- 钩子：" + c.hook, "- 现场：" + arr(c.site, "·").join("；"), "- 出处：" + c.source);
+      arr(c.shoot, "·").forEach(function (x) { md.push("- 拍：" + x); });
       md.push("");
     });
+    if (d.musePois.length && window.HZMP) {
+      md.push("## 博物馆预习（到馆前看）");
+      d.musePois.forEach(function (p) {
+        md.push("### " + p.name);
+        HZMP.sheetLines(p.name).forEach(function (l) { md.push(l); });
+        if (window.HZSB) HZSB.lines(p.name, "museum").forEach(function (l) { md.push(l); });
+        md.push("");
+      });
+    }
+    if (window.HZSB && d.allPois.length) {
+      md.push("", "## 现场点位与拍摄建议（全点位）");
+      d.allPois.forEach(function (p) {
+        if (p.cat === "museum") return;
+        var ls = HZSB.lines(p.name, p.cat);
+        if (!ls.length) return;
+        md.push("### " + p.name);
+        ls.forEach(function (l) { md.push(l); });
+        md.push("");
+      });
+    }
     md.push("## 衍生记录"); (s.works || []).forEach(function (w) { md.push("- " + w.kind + "｜" + w.title + (w.url ? "｜" + w.url : "")); });
     md.push("", "## 素材编号"); (s.media || []).forEach(function (m) { md.push("- " + m); });
     var blob = new Blob([md.join("\n")], { type: "text/markdown" });
     var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = cname + "-拍摄任务单.md"; a.click();
+    a.href = URL.createObjectURL(blob); a.download = d.cname + "-拍摄任务单.md"; a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 3000);
+  }
+  function sheetPrint(key) {
+    var d = sheetData(key), s = d.s;
+    var w = window.open("", "_blank");
+    if (!w) { HZ.toast("浏览器拦截了弹窗，请允许弹窗后重试"); return; }
+    var h = ['<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>' + esc(d.cname) + ' · 拍摄任务单</title><style>' +
+      'body{font-family:"Microsoft YaHei",sans-serif;font-size:12px;color:#222;max-width:800px;margin:24px auto;line-height:1.7}' +
+      'h1{font-size:19px;margin:0 0 4px}h2{font-size:14px;border-bottom:2px solid #d9772b;padding-bottom:3px;margin:18px 0 8px}' +
+      '.sub{color:#888;font-size:11px;margin:0 0 10px}.ck{list-style:none;padding-left:4px}.ck li{margin:3px 0}' +
+      '.card{border:1px solid #ddd;border-radius:8px;padding:8px 12px;margin:8px 0;page-break-inside:avoid}' +
+      '.card h3{font-size:13px;margin:0 0 4px}.hook{font-weight:700;margin:2px 0}.m{margin:2px 0}.src{color:#777;font-size:11px;margin:4px 0 0}' +
+      '@media print{body{margin:0}h2{margin-top:12px}}</style></head><body>'];
+    h.push('<h1>' + esc(d.cname) + ' · 拍摄任务单</h1><p class="sub">建议任务，可全不执行 · 生成 ' + new Date().toLocaleString("zh-CN") + ' · 环中国路书（离线可用）</p>');
+    h.push('<h2>清单</h2><ul class="ck">');
+    d.items.forEach(function (it) { h.push('<li>' + (s.check[it.k] ? "☑" : "☐") + ' ' + esc(it.t) + '</li>'); });
+    h.push('</ul><h2>故事卡（' + d.cards.length + '）</h2>');
+    d.cards.forEach(function (c) {
+      h.push('<div class="card"><h3>' + esc(c.name) + '（' + esc(c.type) + '·' + esc(c.era || "") + '）' + esc(cardMarks(c)) + '</h3>' +
+        '<p class="hook">' + esc(c.hook) + '</p><p>' + esc(c.story) + '</p>' +
+        '<p class="m"><b>现场点位：</b>' + esc(arr(c.site, "·").join("；")) + '</p>' +
+        '<p class="m"><b>拍摄建议：</b>' + esc(arr(c.shoot, "·").join("；")) + '</p>' +
+        '<p class="src"><b>出处：</b>' + esc(arr(c.source).join("；")) + '</p></div>');
+    });
+    if (d.musePois.length && window.HZMP) {
+      h.push('<h2>博物馆预习（' + d.musePois.length + '）</h2>');
+      d.musePois.forEach(function (p) {
+        h.push('<div class="card"><h3>' + esc(p.name) + '</h3>' +
+          HZMP.sheetLines(p.name).map(function (l) { return '<p class="m">' + esc(l.replace(/^- /, "")) + '</p>'; }).join("") +
+          (window.HZSB ? HZSB.lines(p.name, "museum").map(function (l) { return '<p class="m">' + esc(l.replace(/^- /, "")) + '</p>'; }).join("") : "") + '</div>');
+      });
+    }
+    if (window.HZSB && d.allPois.length) {
+      h.push('<h2>现场点位与拍摄建议（全点位）</h2>');
+      d.allPois.forEach(function (p) {
+        if (p.cat === "museum") return;
+        var ls = HZSB.lines(p.name, p.cat);
+        if (!ls.length) return;
+        h.push('<div class="card"><h3>' + esc(p.name) + '</h3>' +
+          ls.map(function (l) { return '<p class="m">' + esc(l.replace(/^- /, "")) + '</p>'; }).join("") + '</div>');
+      });
+    }
+    if ((s.works || []).length) {
+      h.push('<h2>衍生记录</h2><ul>');
+      s.works.forEach(function (x) { h.push('<li>' + esc(x.kind) + '｜' + esc(x.title) + (x.url ? '｜' + esc(x.url) : '') + '</li>'); });
+      h.push('</ul>');
+    }
+    if ((s.media || []).length) {
+      h.push('<h2>素材编号</h2><ul>');
+      s.media.forEach(function (m) { h.push('<li>' + esc(m) + '</li>'); });
+      h.push('</ul>');
+    }
+    h.push('<scr' + 'ipt>window.onload=function(){window.print();};</scr' + 'ipt></body></html>');
+    w.document.write(h.join("")); w.document.close();
   }
 
   /* ---------- 事件 ---------- */
@@ -348,6 +521,7 @@
       var pill = document.querySelector('#cityBar .citypill[data-c="' + t.getAttribute("data-c") + '"]');
       if (pill) pill.click();
     } else if (act === "sheet") { sheet(key); }
+    else if (act === "sheet-print") { sheetPrint(key); }
     else if (act === "prod-export") {
       var blob = new Blob([JSON.stringify(st, null, 2)], { type: "application/json" });
       var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "环中国-个人进度.json"; a.click();
@@ -389,6 +563,9 @@
     ".scard summary{cursor:pointer;font-size:12.5px;color:var(--cta,#d9772b)}" +
     ".sc-story{font-size:13.5px;line-height:1.9;color:var(--ink2,#4a5560);margin:8px 0}" +
     ".sc-src{font-size:12px;color:var(--muted,#8a94a0);margin:2px 0}" +
+    ".sc-foot{margin-top:8px;border-top:1px solid #eee3cd;padding-top:6px;font-size:11.5px;line-height:1.7;color:var(--muted,#8a94a0)}" +
+    ".sc-ft-k{font-weight:800;color:var(--cta,#d9772b);margin-right:6px}" +
+    ".badge.bd3{background:#eef3ee;color:#3f6b4f;border:1px solid #cfe0cf}" +
     ".sc-shoot{font-size:12.5px;color:var(--ink2,#4a5560);margin:6px 0 0 18px}" +
     ".sc-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:10px}" +
     ".sc-meta ol,.sc-meta ul{margin:4px 0 0 18px;font-size:12.5px;line-height:1.85;color:var(--ink2,#4a5560)}" +
@@ -419,7 +596,19 @@
     ".hzs-citygrp h3 .n{font-size:12px;color:var(--muted,#8a94a0);margin-left:8px;font-weight:400}" +
     ".hzs-table{width:100%;border-collapse:collapse;font-size:13px}" +
     ".hzs-table th,.hzs-table td{border-bottom:1px solid #e8e2d5;padding:7px 8px;text-align:left}" +
-    ".hzs-table th{color:var(--muted,#8a94a0);font-weight:600;font-size:12px}";
+    ".hzs-table th{color:var(--muted,#8a94a0);font-weight:600;font-size:12px}" +
+    ".prep-prov td{background:#f4f1ea;cursor:pointer;font-weight:800;color:var(--ink,#14212b)}" +
+    ".prep-prov:hover td{background:#efe9dd}" +
+    ".prep-caret{display:inline-block;color:var(--cta,#d9772b);margin-right:8px;transition:transform .15s}" +
+    ".prep-prov.open .prep-caret{transform:rotate(90deg)}" +
+    ".prep-sum{font-weight:400;color:var(--muted,#8a94a0);font-size:12px;margin-left:10px}" +
+    ".prep-hide{display:none}" +
+    ".prep-citybtn{border:none;background:none;color:var(--cta,#d9772b);font-weight:700;cursor:pointer;font-size:13px;padding:0}" +
+    ".prep-citybtn:hover{text-decoration:underline}" +
+    ".prep-detail td{background:#fbfaf7;padding:12px 14px}" +
+    ".prep-poi{border:1px solid #e8e2d5;border-radius:10px;background:#fff;padding:10px 12px;margin:8px 0}" +
+    ".prep-poi h4{margin:0 0 4px;font-size:14px}" +
+    ".prep-poi .d{font-size:12.5px;color:var(--muted,#8a94a0);line-height:1.7}";
   var sc = document.createElement("style"); sc.textContent = css; document.head.appendChild(sc);
 
   /* ---------- 启动 ---------- */
@@ -439,9 +628,28 @@
       document.head.appendChild(s);
     });
   }
+  var V = "20261224e";
+  function loadStory(pid) { return HZ.loadJS("assets/js/story_" + pid + ".js?v=" + V); }
+  function loadBrief(pid) { return HZ.loadJS("assets/js/brief_" + pid + ".js?v=" + V); }
   var page = (location.pathname.split("/").pop() || "index.html").split("?")[0];
-  if (page === "city.html") mountCity();
-  else if (page === "province.html") waitProv(HZ.param("id"), mountProvince, 40);
-  else if (page === "prep.html") ensureProvs(Object.keys(SD), mountPrep);
+  if (page === "city.html") {
+    var n0 = HZ.nodesById[HZ.param("id")];
+    var pid0 = n0 ? provIdByName(n0.prov) : "";
+    Promise.all([pid0 ? loadStory(pid0) : Promise.resolve(), pid0 ? loadBrief(pid0) : Promise.resolve()])
+      .then(function () { syncSD(); mountCity(); });
+  }
+  else if (page === "province.html") {
+    var pid1 = HZ.param("id");
+    waitProv(pid1, function () {
+      Promise.all([loadStory(pid1), loadBrief(pid1)]).then(function () { syncSD(); mountProvince(); });
+    }, 40);
+  }
+  else if (page === "prep.html") {
+    var pids = (window.PROV_INDEX || []).map(function (p) { return p.id; });
+    ensureProvs(pids, function () {
+      Promise.all(pids.map(function (p) { return Promise.all([loadStory(p), loadBrief(p)]); }))
+        .then(function () { syncSD(); mountPrep(); });
+    });
+  }
   window.HZS = { state: st, save: save, allCards: allCards, refresh: refresh };
 })();

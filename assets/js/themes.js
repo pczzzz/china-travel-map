@@ -65,7 +65,8 @@
   ].concat([
     tdCard("rmb"), tdCard("xuxiake"), tdCard("mingshan"), tdCard("mingren"),
     tdCard("keben"), tdCard("shenhua"), tdCard("guobao"), tdCard("shuise"),
-    tdCard("sanguo"), tdCard("chama"), tdCard("hongse")
+    tdCard("sanguo"), tdCard("chama"), tdCard("hongse"),
+    tdCard("tangshi"), tdCard("silu"), tdCard("mingmo")
   ].filter(Boolean));
 
   /* 夏冰寒环线组卡（放在已上线末尾） */

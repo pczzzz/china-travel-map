@@ -178,7 +178,10 @@
     if (d < 10 || d > want.radius) return null;
     var ss = seasonScore(p.season, month);
     if (ss <= 0) return null;                       // 明显不当季直接淘汰
+    var prep = window.HZREADY ? HZREADY.isPrepared(p.name, p.prov) : false;
+    if (want.preparedOnly && !prep) return null;    // P2-10：只开已备料的城
     var sc = ss * 4.2;
+    if (prep) sc += 1.2;                            // 知识卡已备好加权
     var th = themeHits(p), bonus = 0, matched = [];
     want.themes.forEach(function (id) { if (th.indexOf(id) >= 0) { bonus += 1.7; matched.push(id); } });
     if (!want.themes.length && want.auto) want.auto.forEach(function (id) { if (th.indexOf(id) >= 0) { bonus += 1.1; matched.push(id); } });
@@ -260,8 +263,19 @@
       via: ordered.map(function (q) { return q.name; }),
       spots: ordered.map(function (q) { return { name: q.name, lat: q.lat, lng: q.lng, prov: q.prov, alt: q.alt, cat: q.cat }; }),
       imgs: ordered.map(function (q) { return q.img; }).filter(Boolean).slice(0, 4),
-      img: img, score: +seed.sc.toFixed(2), best: ""
+      img: img, score: +seed.sc.toFixed(2), best: "",
+      prepN: prepCount(ordered)
     };
+  }
+  /* P2-10：方案内已备料城市卡数（同城去重） */
+  function prepCount(pts) {
+    if (!window.HZREADY) return 0;
+    var n = 0, seen = {};
+    pts.forEach(function (q) {
+      var e = HZREADY.entryFor(q.name, q.prov);
+      if (e && !seen[e.pid + "|" + e.city]) { seen[e.pid + "|" + e.city] = 1; n += e.n; }
+    });
+    return n;
   }
   function localWhy(seed, ordered, th, want) {
     var o = want.origin || ORIGIN || {}, km = Math.round(seed.d);
@@ -279,7 +293,7 @@
   var F = {
     from: "", date: "", dateEnd: "", days: 4, radius: 0,
     themes: {}, budget: "comfort", camp: "no", shoot: "normal", car: "gas",
-    note: "", hideVisited: false, maxKm: 420, src: "ai"
+    note: "", hideVisited: false, preparedOnly: false, maxKm: 420, src: "ai"
   };
   var ORIGIN = null, ITEMS = [], CUR = null, BUSY = false, ROLLING = false;
   var BUDGETS = [["eco", "经济"], ["comfort", "舒适"], ["premium", "品质"]];
@@ -312,7 +326,7 @@
     F = {
       from: "", date: "", dateEnd: "", days: 4, radius: 0,
       themes: {}, budget: "comfort", camp: "no", shoot: "normal", car: "gas",
-      note: "", hideVisited: false, maxKm: 420, src: "ai"
+      note: "", hideVisited: false, preparedOnly: false, maxKm: 420, src: "ai"
     };
     loadForm(); buildForm(); stat("已重置为默认条件");
   }
@@ -359,6 +373,7 @@
       '<div class="fld"><label>车型</label>' + sel("rCar", CARS, F.car) + "</div>" +
       '<div class="fld"><label>单日驾驶上限 (km)</label>' + sel("rKm", [[320, "320 km（宽松）"], [420, "420 km（适中）"], [560, "560 km（紧凑）"], [700, "700 km（赶路）"]], F.maxKm) + "</div>" +
       '<label class="tgl"><input type="checkbox" id="rHide"' + (F.hideVisited ? " checked" : "") + "> 避开我去过的点</label>" +
+      '<label class="tgl"><input type="checkbox" id="rPrep"' + (F.preparedOnly ? " checked" : "") + "> 只开已备料的城（故事卡已建，攒钱期预习决定先去哪）</label>" +
       '<div class="fld wider"><label>补充要求（选填）</label><input id="rNote" value="' + esc(F.note) + '" placeholder="例：带老人不爬山 / 想看萤火虫 / 少走路多留白"></div></div>' +
 
       '<div class="pfgroup pfacts airow"><div class="pft">④ GO 开盲盒 <em>AI 按物候挑目的地 → 直接排出往返行程 · 失败自动降级本地引擎</em></div>' +
@@ -389,6 +404,7 @@
     el = $("#rCar"); el.addEventListener("change", function () { F.car = this.value; saveForm(); });
     el = $("#rKm"); el.addEventListener("change", function () { F.maxKm = +this.value; saveForm(); });
     el = $("#rHide"); el.addEventListener("change", function () { F.hideVisited = this.checked; saveForm(); });
+    el = $("#rPrep"); el.addEventListener("change", function () { F.preparedOnly = this.checked; saveForm(); });
     el = $("#rNote"); el.addEventListener("change", function () { F.note = this.value.trim(); saveForm(); });
     el = $("#rSrc"); el.addEventListener("change", function () { F.src = this.value; saveForm(); });
     $("#rCats").addEventListener("click", function (e) {
@@ -410,7 +426,7 @@
       themes: Object.keys(F.themes || {}),
       auto: SEASON_THEMES[seasonOf(m)] || [],
       budget: F.budget, camp: F.camp, shoot: F.shoot, car: F.car,
-      note: F.note, hideVisited: F.hideVisited, maxKm: +F.maxKm,
+      note: F.note, hideVisited: F.hideVisited, preparedOnly: F.preparedOnly, maxKm: +F.maxKm,
       date: F.date, dateEnd: F.dateEnd ? F.dateEnd : isoEnd(F.date, days)
     };
   }
@@ -518,8 +534,10 @@
         spots: ordered.map(function (s) { return { name: s.name, lat: s.lat, lng: s.lng, prov: s.prov, alt: s.alt, cat: s.cat }; }),
         imgs: ordered.map(function (s) { return s.img; }).filter(Boolean),
         img: (ordered.filter(function (s) { return s.img; })[0] || {}).img || "",
-        score: 100 - i
+        score: 100 - i,
+        prepN: prepCount(ordered)
       });
+      if (want.preparedOnly && !out[out.length - 1].prepN) out.pop();
     });
     return out;
   }
@@ -531,7 +549,8 @@
     ITEMS = items;
     if (!items.length) {
       stat("这一带 " + want.month + " 月没有匹配的点，试试放宽半径或换个出发地", "err");
-      $("#recList").innerHTML = '<div class="rec-empty">😅 半径 ' + want.radius + " km 内没挑到当季的点。<br>把「单程半径」调大，或换个出发地再开一次盲盒。</div>";
+      $("#recList").innerHTML = '<div class="rec-empty">😅 半径 ' + want.radius + " km 内没挑到当季的点。<br>把「单程半径」调大，或换个出发地再开一次盲盒。" +
+        (want.preparedOnly ? "<br>当前开了「只开已备料的城」，可关闭该开关放宽范围。" : "") + "</div>";
       return;
     }
     stat("本地当季引擎推荐 " + items.length + " 条 · " + want.from + " 出发 " + want.days + " 天 · " + want.month + "月" + (silent ? "（AI 降级）" : ""), "ok");
@@ -555,6 +574,7 @@
     t.push('<span class="rtag">' + esc("⏱ " + it.driveH + " h") + "</span>");
     t.push('<span class="rtag">' + esc("📅 " + it.days + " 天") + "</span>");
     if (it.prov) t.push('<span class="rtag">' + esc("📍 " + it.prov) + "</span>");
+    if (it.prepN) t.push('<span class="rtag" style="background:#eef3ee;color:#3f6b4f;border:1px solid #cfe0cf">' + esc("📚 故事卡已备 " + it.prepN + " 卡") + "</span>");
     return t.join("");
   }
   function cardHtml(it, i) {
